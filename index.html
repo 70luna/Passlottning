@@ -173,12 +173,14 @@ button.pass:hover{border-color:var(--skog)}.pass.sel,.lös.sel{border-color:var(
 dialog{border:0;border-radius:10px;padding:18px;width:min(560px,calc(100vw - 24px));max-height:92dvh;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0b1c14cc}
 dialog[open]{display:flex;flex-direction:column;gap:12px}dialog div.b{overflow:auto;flex:1;border:1px solid var(--line)}dialog img{display:block;width:100%}
 </style>
+<style>#tips{position:fixed;z-index:20;left:0;top:0;max-width:min(280px,calc(100vw - 16px));background:var(--djup);color:#fff;font-size:14px;line-height:1.4;padding:7px 11px;border-radius:6px;box-shadow:0 3px 14px #0005;pointer-events:none;border:0;margin:0}</style>
+<div id="tips" role="tooltip" hidden></div>
 <dialog id="dlg" aria-label="Bild av lottningen"><div class="b" tabindex="0"><img id="dimg" alt="Lottningen som bild"></div><p class="note" id="dnote"></p><div class="acts"><button class="go" id="dgo"></button><button id="dx">Stäng</button></div></dialog>
 
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const VERSION='1.0',DATUM='22 december 2026',KEY='passlottning';
+const VERSION='1.1',DATUM='22 december 2026',KEY='passlottning';
 /* Granskogen i sidhuvudet, på bilden och på passkyltar utan nummer */
 const gran=(x,b,h,f)=>{const w=h*.27,n=6,R=[],V=[];for(let i=1;i<=n;i++){const y=b-h+h*.92*i/n,q=w*(.18+.82*i/n);R.push(`Q${(x+q*.4).toFixed(1)} ${(y-h*.04).toFixed(1)} ${(x+q).toFixed(1)} ${y.toFixed(1)}L${(x+q*.45).toFixed(1)} ${(y-h*.015).toFixed(1)}`);V.unshift(`L${(x-q*.45).toFixed(1)} ${(y-h*.015).toFixed(1)}L${(x-q).toFixed(1)} ${y.toFixed(1)}Q${(x-q*.4).toFixed(1)} ${(y-h*.04).toFixed(1)} ${i>1?(x-w*(.18+.82*(i-1)/n)*.45).toFixed(1):x} ${(i>1?b-h+h*.92*(i-1)/n-h*.015:b-h).toFixed(1)}`)}return`<path fill="${f}" d="M${x} ${b-h}${R.join('')}L${x+h*.02} ${b}H${x-h*.02}${V.join('')}Z"/>`};
 const torn=(x,b,f)=>`<g fill="none" stroke="${f}" stroke-width="5"><path d="M${x-26} ${b}L${x-18} ${b-88}M${x+26} ${b}L${x+18} ${b-88}M${x-24} ${b-22}L${x+20} ${b-66}M${x+24} ${b-22}L${x-20} ${b-66}"/><path stroke-width="3" d="M${x+30} ${b-88}L${x+52} ${b}M${x+40} ${b-88}L${x+62} ${b}M${x+34} ${b-70}h10M${x+39} ${b-52}h10M${x+43} ${b-34}h10M${x+48} ${b-16}h10"/></g><path fill="${f}" d="M${x-28} ${b-92}h70v7h-70zM${x-24} ${b-118}h48v28h-48zM${x-24} ${b-146}h5v30h-5zM${x+19} ${b-146}h5v30h-5zM${x-34} ${b-142}L${x-28} ${b-160}L${x+32} ${b-152}L${x+34} ${b-142}z"/>`;
@@ -261,7 +263,7 @@ function showFolk(){
   const gj=new Set();let h='';
   for(const x of a){if(!x.g||edM){h+=rad(x);continue}if(gj.has(x.g))continue;gj.add(x.g);
     h+=`<div class="ihop">${a.filter(y=>y.g===x.g).map(rad).join('')}<div class="f"><span>Räknas som en i lottningen</span>${knyt?'':`<button data-lös="${x.g}">Lös upp</button>`}</div></div>`}
-  $('folk').innerHTML=!a.length?'<p class="note">Listan är tom.</p>':(edM||knyt?'':'<div class="row h"><span>Namn</span><span>Med</span><span>Hundförare</span></div>')+h;
+  $('folk').innerHTML=!a.length?'<p class="note">Listan är tom.</p>':(edM||knyt?'':'<div class="row h"><span>Namn</span><span class="h2a">Med</span><span class="h2b">Hundförare</span></div>')+h;
   $('kb').hidden=edM||!!knyt||a.length<2;$('em').hidden=!!knyt||!a.length;$('em').textContent=edM?'Klar':'Ändra listan';
   $('bm').hidden=edM||!!knyt||!a.length;$('addm').hidden=!!knyt;$('knyt').hidden=!knyt;
   if(knyt){const n=knyt.size;$('knytt').textContent=n<2?'Bocka för de personer som ska dela pass.':a.filter(x=>knyt.has(x.id)).map(x=>x.name).join(', ')+' får samma pass.';$('kok').disabled=n<2;$('kok').textContent=n<2?'Knyt ihop':'Knyt ihop '+n+' personer'}
@@ -269,7 +271,7 @@ function showFolk(){
 function showPass(){
   const q=cur(),a=sortP(q.p);
   $('passl').innerHTML=!a.length?'<p class="note">Listan är tom.</p>':edP?a.map(x=>`<div class="row e p"><input type="text" id="r-${x.id}" data-l="p" data-r="${x.id}" value="${esc(x.nr)}" maxlength="5" placeholder="Nr" aria-label="Nummer för ${esc(pn(x))}"><input type="text" id="n-${x.id}" data-l="p" data-n="${x.id}" value="${esc(x.name)}" maxlength="60" placeholder="Namn" aria-label="Namn på pass ${esc(x.nr)}"><button data-l="p" data-d="${x.id}">${del===x.id?'Säker? Ta bort':'Ta bort'}</button></div>`).join('')
-    :'<div class="row h"><span>Pass</span><span>Används</span><span>Först</span></div>'+a.map(x=>`<div class="row ${x.on?'':'off'}"><span class="n">${x.nr?`<i>${esc(x.nr)}</i>`:''}${esc(x.name)}</span>${bock('p','on',x,'Används')}${bock('p','pr',x,'Besätts först','r')}</div>`).join('');
+    :'<div class="row h"><span>Pass</span><span class="h3a">Används</span><span class="h3b">Först</span></div>'+a.map(x=>`<div class="row ${x.on?'':'off'}"><span class="n">${x.nr?`<i>${esc(x.nr)}</i>`:''}${esc(x.name)}</span>${bock('p','on',x,'Används')}${bock('p','pr',x,'Besätts först','r')}</div>`).join('');
   const dn=[...new Set(a.filter(x=>x.nr&&a.some(y=>y!==x&&y.nr===x.nr)).map(x=>x.nr))];
   if(dn.length)$('passl').insertAdjacentHTML('beforeend',`<p class="note" style="margin-top:8px">Samma nummer används av flera pass: ${dn.map(esc).join(', ')}</p>`);
   $('ep').hidden=!a.length;$('ep').textContent=edP?'Klar':'Ändra listan';$('bp').hidden=edP||!a.length;
@@ -471,6 +473,31 @@ function nästa(){for(;;){const q=kö[0];$('ask').hidden=true;if(!q){if(sist){co
   kö.shift();ta(q)}}
 $('ask1').onclick=()=>{ta(kö.shift());nästa()};$('ask2').onclick=()=>{const q=kö.shift();q.id=newId();q.name=(q.name+' kopia').slice(0,50);ta(q);nästa()};$('ask3').onclick=()=>{kö.shift();nästa()};
 $('impf').onchange=async()=>{const f=$('impf').files[0];$('impf').value='';if(!f)return;let a=[];try{if(f.size<2e7){const o=JSON.parse(await f.text());if(o?.app===KEY&&Array.isArray(o.lag))a=o.lag.map(r=>{const q=tidy(r);if(q)Object.defineProperty(q,'karta',{value:okK(r.karta)?r.karta:null});return q}).filter(Boolean)}}catch{}if(!a.length)return toast('Det här är ingen fil från Passlottning.');kö=a;nästa()};
+
+/* Tips när muspekaren vilar på något, eller när man når det med tangentbordet */
+const TIPS=[['.dra',()=>cur()?.draw?'Gör en helt ny lottning. Den förra får du tillbaka med Ångra.':'Fördelar passen slumpvis mellan dem som är med.'],
+['.pass,.lös',()=>!sel?'Tryck här och sedan på ett annat pass för att byta plats.':'Tryck för att byta plats med det du valde först.'],
+['#undo','Tar tillbaka den senaste lottningen eller det senaste bytet.'],['#bild','Gör en bild av hela lottningen att skicka i jaktlagets chatt.'],['#kdel,#kdel2',()=>cur().kn&&cur().draw?'Gör en bild av kartan med passen och vilka som sitter var.':'Gör en bild av kartan med passen.'],['#copy','Kopierar lottningen som text, till exempel för sms.'],
+['#kb','Välj personer som ska dela pass. De räknas som en i lottningen.'],['#kok','De valda får samma pass tills du löser upp dem.'],['[data-lös]','Personerna lottas var för sig igen.'],['#em','Byt namn på eller ta bort personer.'],['#ep','Byt nummer och namn på pass, eller ta bort dem.'],
+['#bm [data-b="1"]','Bockar för alla i listan.'],['#bm [data-b=""]','Tar bort alla bockar, så att du kan börja om inför en ny jaktdag.'],['#bp [data-b="1"]','Bockar för alla pass.'],['#bp [data-b=""]','Tar bort bocken för alla pass.'],
+['[data-k=here],.h2a','Är med på jakten i dag.'],['[data-k=dog],.h2b','Är med på jakten men lottas inte på pass.'],['[data-k=on],.h3a','Passet är med i lottningen.'],['[data-k=pr],.h3b','Passet besätts före de andra om deltagarna är färre än passen.'],
+['#kval,#kbyt',()=>K.has(mode)?'Välj en annan bild. Passen får då märkas ut på nytt.':'Välj en skärmbild från kartappen eller ett foto av papperskartan.'],['#kbort','Tar bort kartbilden och passens platser. Passlistan är kvar.'],['#kz0','Zooma ut'],['#kz1','Zooma in'],['#ks0','Mindre skyltar, både här och på bilden du delar.'],['#ks1','Större skyltar, både här och på bilden du delar.'],['#knamnl','Visar namnen vid passen, både här och på bilden du delar.'],
+['#kav1','Passet är kvar i passlistan och kan märkas ut igen.'],['#kchips [data-kp]','Tryck här och sedan på kartan där passet ligger.'],
+['.kp',e=>{const x=cur().p.find(x=>x.id===e.dataset.kp),n=plan()?.s.find(z=>z.x.id===x?.id)?.n;return x?pn(x)+(n?': '+(n.join(' och ')||'obesatt'):'')+'. Tryck för att flytta.':''}],
+['#setb',()=>page==='set'?'':'Jaktlagets namn, fler jaktlag och säkerhetskopia.'],['#addt','Varje jaktlag har egna deltagare, pass och karta.'],['#exp','Sparar alla jaktlag med listor och kartor i en fil.'],['#imp1,#imp2','Läser in en fil som är sparad från Passlottning.'],['#upd','Kontrollerar om det finns en nyare version av appen.'],['#kill','Raderar jaktlaget med deltagare, pass och karta från enheten.'],['#ex','Lägger in ett påhittat jaktlag som du kan prova med.']];
+{
+  let t,mål=null;const ruta=$('tips'),bort=()=>{clearTimeout(t);mål=null;ruta.hidden=true};
+  const hitta=n=>{for(let e=n;e?.closest&&e!==document.body;e=e.parentElement){const inre=e.matches('label')?e.querySelector('input'):null;for(const[q,v]of TIPS)if(e.matches(q)||inre?.matches(q))return[e,v,inre?.matches(q)?inre:e]}return null};
+  const visaTips=(n,d)=>{const h=hitta(n);if(!h)return bort();if(h[0]===mål)return;bort();mål=h[0];t=setTimeout(()=>{
+    if(!mål?.isConnected)return bort();const s=typeof h[1]==='function'?h[1](h[2]):h[1];if(!s)return;(mål.closest('dialog')||document.body).append(ruta);ruta.textContent=s;ruta.style.transform='none';ruta.hidden=false;
+    const a=mål.getBoundingClientRect(),b=ruta.getBoundingClientRect(),W=document.documentElement.clientWidth,y=a.top-b.height-8;
+    ruta.style.transform=`translate(${Math.round(Math.max(8,Math.min(W-b.width-8,a.left+a.width/2-b.width/2)))}px,${Math.round(y<8?a.bottom+8:y)}px)`},d)};
+  /* Efter ett tryck är det tyst tills pekaren har flyttats en bit */
+  let tyst=null;addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(tyst){if(Math.hypot(e.clientX-tyst[0],e.clientY-tyst[1])<30)return;tyst=null}visaTips(e.target,450)});
+  document.documentElement.addEventListener('pointerleave',bort);
+  addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')&&e.target.type!=='text')visaTips(e.target,450)});
+  addEventListener('focusout',bort);addEventListener('pointerdown',e=>{bort();tyst=[e.clientX,e.clientY]},true);addEventListener('scroll',bort,true);addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' ')bort()});
+}
 
 const first=read();
 /*PWA*/
